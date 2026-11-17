@@ -49,7 +49,6 @@ def load_funnel() -> pd.DataFrame:
     df.to_parquet(cache)
     return df
 
-
 def ap_fast(yv, s):
     """Unchanged notebook formula for average precision with tied scores."""
     o = np.argsort(-s, kind="mergesort"); ys, ss = yv[o], s[o]
@@ -84,3 +83,48 @@ def main():
     X = page_history(asof_events(leads), base_rate)
     train_start = time.perf_counter()
     artifact = train_model(X, y, refit)
+    train_seconds = time.perf_counter() - train_start
+    probabilities = predict_model(artifact, X.loc[te])
+    y_test = y.loc[te].to_numpy()
+
+    ap, lo, hi, _ = boot_ap(y_test, probabilities)
+    roc = roc_auc_score(y_test, probabilities)
+    holdout_sha = hashlib.sha256(
+        pd.util.hash_pandas_object(
+            leads.loc[te, ["mql_id", "closed"]], index=False
+        ).values.tobytes()
+    ).hexdigest()
+
+    model_dir = PROJECT_ROOT / "models"
+    artifact_dir = PROJECT_ROOT / "artifacts"
+    model_dir.mkdir(exist_ok=True)
+    artifact_dir.mkdir(exist_ok=True)
+    joblib.dump(artifact, model_dir / "logistic_regression.joblib")
+    scored = leads.loc[te, ["mql_id", "first_contact_date", "closed", "origin"]].copy()
+    scored["probability_closed"] = probabilities
+    scored.to_parquet(artifact_dir / "holdout_predictions.parquet", index=False)
+
+    metrics = {
+        "seed": SEED,
+        "model": "logistic regression",
+        "train_window": "2018-01-01 to 2018-03-31",
+        "test_window": "2018-04-01 to 2018-05-31",
+        "train_and_validation_leads": int(refit.sum()),
+        "test_leads": int(te.sum()),
+        "test_closed": int(y_test.sum()),
+        "auprc": float(ap),
+        "auprc_90pct_lower": float(lo),
+        "auprc_90pct_upper": float(hi),
+        "roc_auc": float(roc),
+        "train_seconds": round(train_seconds, 4),
+        "end_to_end_seconds": round(time.perf_counter() - start, 4),
+        "holdout_sha256": holdout_sha,
+    }
+    (artifact_dir / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n")
+    print(json.dumps(metrics, indent=2))
+    print("Saved models/logistic_regression.joblib and artifacts/metrics.json")
+    print("Reference: test AUPRC 0.175; interval 0.154–0.204; holdout SHA prefix 1ce7c5a3c90e")
+
+
+if __name__ == "__main__":
+    main()
