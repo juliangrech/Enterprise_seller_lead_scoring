@@ -1,0 +1,59 @@
+# Batch scoring using the trained Seller Lead Scoring model
+from pathlib import Path
+import time
+
+import joblib
+import pandas as pd
+
+from .features import asof_events, page_history
+from .model import predict_model
+from .splits import split_masks
+from .train import load_funnel
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def main():
+    start = time.perf_counter()
+
+    leads = load_funnel()
+    masks = split_masks(leads)
+
+    # Reconstruct the same historical features as training.
+    days = (leads.won_date - leads.first_contact_date).dt.days
+    closed = (days <= 90).astype(int)
+
+    base_rate = float(closed[masks["train"]].mean())
+    X = page_history(asof_events(leads), base_rate)
+
+    artifact = joblib.load(
+        ROOT / "models" / "logistic_regression.joblib"
+    )
+
+    test = masks["test"]
+    probabilities = predict_model(artifact, X.loc[test])
+
+    results = leads.loc[
+        test, ["mql_id", "first_contact_date"]
+    ].copy()
+
+    results["probability_closed"] = probabilities
+
+    output_dir = ROOT / "artifacts"
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    results.to_csv(
+        output_dir / "batch_predictions.csv",
+        index=False
+    )
+
+    elapsed = time.perf_counter() - start
+
+    print(f"Scored {len(results)} leads")
+    print(f"Total time: {elapsed:.3f} seconds")
+    print(f"Throughput: {len(results)/elapsed:.1f} leads/second")
+    print("Saved artifacts/batch_predictions.csv")
+
+
+if __name__ == "__main__":
+    main()
