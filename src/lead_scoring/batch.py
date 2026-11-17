@@ -9,6 +9,7 @@ from .features import asof_events, page_history
 from .model import predict_model
 from .splits import split_masks
 from .train import load_funnel
+from .monitoring import record_batch
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -26,18 +27,20 @@ def main():
     base_rate = float(closed[masks["train"]].mean())
     X = page_history(asof_events(leads), base_rate)
 
-    artifact = joblib.load(
-        ROOT / "models" / "logistic_regression.joblib"
-    )
+    artifact = joblib.load(ROOT / "models" / "logistic_regression.joblib")
 
     test = masks["test"]
     probabilities = predict_model(artifact, X.loc[test])
 
-    results = leads.loc[
-        test, ["mql_id", "first_contact_date"]
-    ].copy()
+    results = leads.loc[test, ["mql_id", "first_contact_date"]].copy()
 
     results["probability_closed"] = probabilities
+    results["origin"] = (
+    leads.loc[test, "origin"]
+    .astype("string")
+    .fillna("(missing)")
+    .to_numpy()
+    )
 
     output_dir = ROOT / "artifacts"
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -48,6 +51,12 @@ def main():
     )
 
     elapsed = time.perf_counter() - start
+    record_batch(
+    results,
+    elapsed,
+    ROOT / "models" / "logistic_regression.joblib",
+    output_dir,
+    )
 
     print(f"Scored {len(results)} leads")
     print(f"Total time: {elapsed:.3f} seconds")
