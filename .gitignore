@@ -1,0 +1,16 @@
+# Python environment
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Downloaded datasets and generated models
+data/
+models/
+artifacts/
+mlruns/
+
+# Local secrets
+.env
+.env.*
