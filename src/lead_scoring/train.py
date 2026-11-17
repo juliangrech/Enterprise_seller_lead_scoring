@@ -1,0 +1,86 @@
+from pathlib import Path
+import hashlib
+import json
+import os
+import time
+
+import joblib
+import numpy as np
+import pandas as pd
+from sklearn.metrics import average_precision_score, roc_auc_score
+
+from .features import asof_events, page_history
+from .model import train_model, predict_model
+from .splits import split_masks
+
+SEED = 3217
+N_BOOT = 1000
+CI = (5, 95)
+KAGGLE_HANDLE = "olistbr/marketing-funnel-olist"
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DATA_DIR = Path(os.environ.get("DATASETS_TASKS_DATA", PROJECT_ROOT / "data"))
+RAW = DATA_DIR / "raw" / "olist_funnel"
+PROCESSED = DATA_DIR / "processed"
+
+
+def get_raw(filename: str) -> Path:
+    local = RAW / filename
+    if local.exists():
+        return local
+    import kagglehub
+    return Path(kagglehub.dataset_download(KAGGLE_HANDLE, path=filename))
+
+
+def load_funnel() -> pd.DataFrame:
+    """Match the notebook's lead loading, including employee-ID removal."""
+    cache = PROCESSED / "12_leads.parquet"
+    if cache.exists():
+        return pd.read_parquet(cache)
+    RAW.mkdir(parents=True, exist_ok=True)
+    PROCESSED.mkdir(parents=True, exist_ok=True)
+    mql = pd.read_csv(get_raw("olist_marketing_qualified_leads_dataset.csv"),
+                      parse_dates=["first_contact_date"])
+    deals = pd.read_csv(get_raw("olist_closed_deals_dataset.csv"),
+                        parse_dates=["won_date"])
+    deals = deals.drop(columns=["sdr_id", "sr_id"])
+    df = mql.merge(deals, on="mql_id", how="left", validate="one_to_one")
+    df["origin"] = df.origin.fillna("(missing)")
+    df = df.sort_values(["first_contact_date", "mql_id"], kind="stable").reset_index(drop=True)
+    df.to_parquet(cache)
+    return df
+
+
+def ap_fast(yv, s):
+    """Unchanged notebook formula for average precision with tied scores."""
+    o = np.argsort(-s, kind="mergesort"); ys, ss = yv[o], s[o]
+    tp = np.cumsum(ys); fp = np.cumsum(1 - ys)
+    last = np.r_[np.flatnonzero(np.diff(ss)), len(ss) - 1]
+    tps, fps = tp[last], fp[last]
+    rec = tps / tps[-1]
+    return float(np.sum(np.diff(np.r_[0, rec]) * tps / (tps + fps)))
+
+
+def boot_ap(y_true, score, n=N_BOOT, seed=SEED):
+    """Unchanged notebook formula and resampling seed for 90% AUPRC interval."""
+    r = np.random.default_rng(seed); yv, s = np.asarray(y_true, dtype=float), np.asarray(score, dtype=float)
+    out = np.array([ap_fast(yv[i], s[i]) for i in (r.integers(0, len(yv), len(yv)) for _ in range(n))])
+    return average_precision_score(yv, s), *np.percentile(out, CI), out
+
+
+def main():
+    start = time.perf_counter()
+    leads = load_funnel()
+    dtc = (leads.won_date - leads.first_contact_date).dt.days
+    leads["closed"] = (dtc <= 90).astype(int)
+
+    masks = split_masks(leads)
+    tr = masks["train"]
+    va = masks["validation"]
+    te = masks["test"]
+    refit = tr | va
+    y = leads["closed"]
+
+    base_rate = float(y[tr].mean())
+    X = page_history(asof_events(leads), base_rate)
+    train_start = time.perf_counter()
+    artifact = train_model(X, y, refit)
