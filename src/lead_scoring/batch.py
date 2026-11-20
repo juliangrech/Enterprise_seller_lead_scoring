@@ -4,12 +4,14 @@ import time
 
 import joblib
 import pandas as pd
+import os
 
 from .features import asof_events, page_history
 from .model import predict_model
 from .splits import split_masks
 from .train import load_funnel
 from .monitoring import record_batch
+from .db import save_predictions
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -57,6 +59,14 @@ def main():
     ROOT / "models" / "logistic_regression.joblib",
     output_dir,
     )
+    
+    if os.getenv("DB_HOST"):
+        save_predictions(
+            results,
+            ROOT / "models" / "logistic_regression.joblib",
+        )
+    else:
+        print("PostgreSQL logging disabled for local run")
 
     print(f"Scored {len(results)} leads")
     print(f"Total time: {elapsed:.3f} seconds")
