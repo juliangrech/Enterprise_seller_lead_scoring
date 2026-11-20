@@ -13,7 +13,7 @@ services:
 
   batch:
     build: .
-    image: seller-leads:0.2
+    image: seller-leads:0.3
     profiles:
       - batch
     env_file:

@@ -32,6 +32,21 @@ def main():
     artifact = joblib.load(ROOT / "models" / "logistic_regression.joblib")
 
     test = masks["test"]
+    week_start = os.getenv("BATCH_WEEK_START")
+
+    if week_start:
+        start_date = pd.Timestamp(week_start)
+        end_date = start_date + pd.Timedelta(days=7)
+
+        test = (
+            test
+            & (leads["first_contact_date"] >= start_date)
+            & (leads["first_contact_date"] < end_date)
+        )
+        print(f"Scoring week beginning {start_date.date()}")
+
+    if not test.any():
+        raise ValueError("No leads found for the selected batch")
     probabilities = predict_model(artifact, X.loc[test])
 
     results = leads.loc[test, ["mql_id", "first_contact_date"]].copy()
