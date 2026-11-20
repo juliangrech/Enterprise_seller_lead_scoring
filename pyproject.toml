@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "seller-lead-scoring"
+version = "0.3.0"
+description = "ARI3217 Task 12 - Seller Lead Scoring"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "pandas",
+    "scikit-learn",
+    "joblib",
+    "pyarrow",
+    "kagglehub",
+    "PyYAML",
+    "prometheus-client",
+    "psycopg[binary]"
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ipykernel", "pillow"]
+
+[project.scripts]
+leads-train = "lead_scoring.train:main"
+leads-batch = "lead_scoring.batch:main"
+leads-check = "lead_scoring.data_check:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
