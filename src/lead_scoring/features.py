@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-PRIOR_LEADS = 20  
+from .config import PRIOR_LEADS
 
 FEATURE_EVENT_COLUMNS = [
     "first_contact_date",

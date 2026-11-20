@@ -1,0 +1,19 @@
+training:
+  seed: 3217
+  bootstrap_samples: 1000
+  confidence_percentiles: [5, 95]
+
+model:
+  C: 0.3
+  max_iter: 3000
+  prior_leads: 20
+
+data:
+  kaggle_handle: "olistbr/marketing-funnel-olist"
+  close_horizon_days: 90
+
+splits:
+  window_start: "2018-01-01"
+  train_end: "2018-03-01"
+  validation_end: "2018-04-01"
+  test_end: "2018-06-01"

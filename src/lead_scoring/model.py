@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
-
+from .config import LR_C, MAX_ITER
 
 def lr_design(X):
     D = pd.get_dummies(X[["origin"]].astype(str), dtype=float)
@@ -18,7 +18,7 @@ def train_model(X, y, fit_mask):
     mu = D[fit_mask].mean()
     sd = D[fit_mask].std() + 1e-9
 
-    model = LogisticRegression(C=0.3, max_iter=3000).fit(
+    model = LogisticRegression(C=LR_C, max_iter=MAX_ITER).fit(
         (D[fit_mask] - mu) / sd,
         y[fit_mask]
     )

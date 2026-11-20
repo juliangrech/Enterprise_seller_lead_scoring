@@ -13,10 +13,10 @@ from .features import asof_events, page_history
 from .model import train_model, predict_model
 from .splits import split_masks
 
-SEED = 3217
-N_BOOT = 1000
-CI = (5, 95)
-KAGGLE_HANDLE = "olistbr/marketing-funnel-olist"
+from .config import (
+    SEED, N_BOOT, CI, KAGGLE_HANDLE,
+    CLOSE_HORIZON_DAYS
+)
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = Path(os.environ.get("DATASETS_TASKS_DATA", PROJECT_ROOT / "data"))
 RAW = DATA_DIR / "raw" / "olist_funnel"
@@ -70,7 +70,7 @@ def main():
     start = time.perf_counter()
     leads = load_funnel()
     dtc = (leads.won_date - leads.first_contact_date).dt.days
-    leads["closed"] = (dtc <= 90).astype(int)
+    leads["closed"] = (dtc <= CLOSE_HORIZON_DAYS).astype(int)
 
     masks = split_masks(leads)
     tr = masks["train"]

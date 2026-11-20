@@ -1,10 +1,10 @@
 import pandas as pd
+from .config import SPLITS
 
-WINDOW_START = pd.Timestamp("2018-01-01")
-TRAIN_END = pd.Timestamp("2018-03-01")
-VALID_END = pd.Timestamp("2018-04-01")
-TEST_END = pd.Timestamp("2018-06-01")
-
+WINDOW_START = pd.Timestamp(SPLITS["window_start"])
+TRAIN_END = pd.Timestamp(SPLITS["train_end"])
+VALID_END = pd.Timestamp(SPLITS["validation_end"])
+TEST_END = pd.Timestamp(SPLITS["test_end"])
 
 def split_masks(leads: pd.DataFrame) -> dict:
     """Create the lecturer's forward-in-time data splits."""

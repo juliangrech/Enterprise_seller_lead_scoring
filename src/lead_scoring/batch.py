@@ -12,6 +12,7 @@ from .splits import split_masks
 from .train import load_funnel
 from .monitoring import record_batch
 from .db import save_predictions
+from .config import CLOSE_HORIZON_DAYS
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -24,7 +25,7 @@ def main():
 
     # Reconstruct the same historical features as training.
     days = (leads.won_date - leads.first_contact_date).dt.days
-    closed = (days <= 90).astype(int)
+    closed = (days <= CLOSE_HORIZON_DAYS).astype(int)
 
     base_rate = float(closed[masks["train"]].mean())
     X = page_history(asof_events(leads), base_rate)
