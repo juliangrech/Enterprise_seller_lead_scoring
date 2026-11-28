@@ -1,6 +1,3 @@
-"""Render the Task 12 architecture figure from a reproducible Python source.
-Run: python3 docs/create_architecture.py  (requires Pillow).
-"""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
@@ -55,46 +52,46 @@ def lane(y, name, desc, color, cards):
     gap=16; left=250; w=(1888-left-18-gap*(len(cards)-1))//len(cards)
     for i,c in enumerate(cards): card(left+i*(w+gap),y+12,w,183,*c)
 
-text(34,24,'TASK 12  /  ENTRY 1',21,True,ACCENT)
+text(34,24,'TASK 12',21,True,ACCENT)
 text(34,54,'Seller lead scoring | Four EA layers',43,True)
-text(35,111,'Weekly batch prediction with human oversight  •  Prototype service v0.3',24,False,MUTED)
+text(35,111,'My weekly batch prediction system: lead data, model, database and monitoring',24,False,MUTED)
 
 lane(155,'Business',['Who acts?'],'#e9f0f9',[
-    ('Sales representatives',['Review ranked leads; choose', 'up to 60 discovery calls/week.','A person makes the decision.'],'DECISION OWNER',True),
-    ('Sales manager',['Owns queue capacity and','reviews model/service health.','~300 incoming leads/week.'],'PROPOSED ROLE',True),
-    ('Prioritisation policy', ['Rank weekly leads by score and', 'contact the highest-value leads', 'before lower-priority ones.'], 'BUSINESS RULE', True),
-    ('Fallback process',['If scoring fails, retry or use','arrival-order prioritisation.','No automatic rejection of leads.'],'PROPOSED POLICY',True),
+    ('Sales representatives',['Check the ranked leads.', 'Call up to 60 each week.','A person makes the final decision.'],'DECISION OWNER',True),
+    ('Sales manager',['Manages the calling queue.','Checks the model and results.','Around 300 leads per week.'],'PROPOSED ROLE',True),
+    ('Prioritisation policy', ['Score the leads each week.', 'Contact the highest-ranked', 'Leads first.'], 'BUSINESS RULE', True),
+    ('Fallback process',['If scoring fails, retry or use.','Otherwise, call leads in','the order they arrived.'],'PROPOSED POLICY',True),
 ])
 lane(372,'Data',['What is stored?'],'#e7f2ee',[
-    ('Olist lead data',['8,000 leads; 842 deals.','Processed Parquet input.','Forward-in-time split.'],'01  INPUT'),
-    ('Model artefact',['Logistic regression (Joblib).','Holdout AUPRC: 0.1752.','Jan–Mar fit; Apr–May test.'],'01 / 02  MODEL'),
+    ('Olist lead data',['8,000 leads and 842 deals.','Processed Parquet input.','Split using contact dates.'],'01  INPUT'),
+    ('Model artefact',['Logistic regression (Joblib).','Test AUPRC: 0.1752.','Jan–Mar fit and Apr–May test.'],'01 / 02  MODEL'),
     ('Predictions table',['Batch ID, lead ID, score,','origin, version, timestamp.','338 rows in weekly run.'],'02  DATABASE'),
     ('Files and metrics',['CSV, JSONL and .prom files.','Historical metrics retained','by Prometheus.'],'02 / 03  STORAGE'),
 ])
 lane(589,'Application',['Which software?'],'#f0eef8',[
     ('lead_scoring',['Training, feature extraction,','data validation and tests.','Shared preprocessing.'],'01  PACKAGE'),
-    ('Batch scoring',['Scores historical weekly leads.','338 leads; 0.0948 s scoring.','3,567 leads/s in benchmark.'],'02  SCORER'),
-    ('Metrics exporter',['Reads batch_metrics.prom.','Exposes /metrics on 9108.','Prometheus scrapes every 5 s.'],'03  EXPORTER'),
+    ('Batch scoring',['Ranks weekly leads.','338 leads in 0.111 s.','3,040 leads/s.'],'02 SCORER'),
+    ('Metrics exporter',['Reads batch_metrics.prom.','Exposes metrics on port 9108.','Scraped every 5 seconds.'],'03 EXPORTER'),
     ('Grafana dashboard',['Count, batch duration,','throughput and distribution','of marketing origins.'],'03  DASHBOARD'),
 ])
 lane(806,'Technology',['Where it runs?'],'#f8f0e4',[
-    ('Local host',['Windows 11 / WSL2.','Ubuntu 24.04; Python 3.12.','Git version control.'],'RUNTIME'),
+    ('Local host',['Windows 11 / WSL2.','Ubuntu 24.04 and Python 3.12.','Git version control.'],'RUNTIME'),
     ('Batch container',['seller-leads:0.3.','On-demand Docker job.','Full weekly run: 3.312 s.'],'CONTAINER'),
     ('PostgreSQL 18',['Database service in Compose.','Persistent db_data volume.','Retains previous batches.'],'DATABASE HOST'),
     ('Monitoring stack',['Docker Compose services:','exporter, Prometheus, Grafana.','Separate persistent volumes.'],'INFRASTRUCTURE'),
 ])
 
 text(38,1031,'SYSTEM FLOW',21,True,ACCENT)
-text(38,1067,'01  Prepare: Olist / Parquet → package → model artefact.',23,True)
-text(38,1100,'02  Score: lead inputs + model → batch job → PostgreSQL and output files.',23)
-text(990,1067,'03  Monitor: .prom file → exporter → Prometheus → Grafana.',22,True)
-text(990,1100,'04  Act (proposed): ranked queue → sales representatives.',23)
+text(38,1067,'01  Prepare: Load Olist data and train the model.',23,True)
+text(38,1100,'02  Score: Rank leads and save results to PostgreSQL.',23)
+text(990,1067,'03  Monitor: Prometheus collects data for Grafana.',22,True)
+text(990,1100,'04  Decide: Sales representatives choose who to call.',23)
 d.line((38,1141,1882,1141),fill='#d7e0e3',width=2)
 d.rounded_rectangle((40,1158,65,1181),radius=4,fill=ACCENT)
 text(75,1157,'Component / flow labels',18,False,MUTED)
 dashed(380,1158,405,1181,'#8294a2')
-text(416,1157,'Dashed = proposed enterprise workflow, not deployed',18,False,MUTED)
-text(38,1191,'Benchmark: 2–8 Apr 2018; scoring timer excludes database writes and container startup. Full run includes both.',20,False,MUTED)
+text(416,1157,'Dashed is the proposed enterprise workflow, not deployed',18,False,MUTED)
+text(38,1191,'Benchmark: 2–8 Apr 2018, scoring timer excludes database writes and container startup. Full run includes both.',20,False,MUTED)
 
 output = Path(__file__).resolve().with_name('four_ea_layers.png')
 im.save(output, dpi=(160,160))
