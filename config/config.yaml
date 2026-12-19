@@ -20,4 +20,4 @@ gate:
   metric: auprc_lower
   threshold: 0.15
   holdout_start: '2018-04-01'
-  holdout_sha256: a2bb87fdb6461cffd627562e8235170d40e2c1e74dbbf6a0d4f4d504e3ee41c5
+  holdout_sha256: intentional-invalid-hash
